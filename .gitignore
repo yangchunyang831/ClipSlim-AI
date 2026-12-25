@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+
+# Virtual environments & uv
+.venv/
+venv/
+env/
+.python-version
+
+# Build & packaging
+build/
+dist/
+*.spec
+
+# Testing & caches
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Editors & OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
