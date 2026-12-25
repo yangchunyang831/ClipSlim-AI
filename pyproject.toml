@@ -18,5 +18,11 @@ dev = [
     "pytest>=8.0.0",
 ]
 
+[project.scripts]
+clipslim-ai = "clipslim_ai.app:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/clipslim_ai"]
