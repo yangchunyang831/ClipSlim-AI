@@ -289,12 +289,14 @@ def test_real_clipboard_writes_png_dibv5_and_dib(preserve_clipboard: None) -> No
 
 def test_popup_uses_noactivate_and_does_not_steal_focus() -> None:
     confirmed: list[tuple[int, str]] = []
+    dismissed: list[int] = []
+    quit_calls: list[bool] = []
     fg_before = int(_user32.GetForegroundWindow() or 0)
     popup = PopupWindow(
         settings=AppSettings(),
         on_confirm_ai=lambda cid, preset: confirmed.append((cid, preset)),
-        on_keep_original=lambda _cid: None,
-        on_quit=lambda: None,
+        on_keep_original=lambda cid: dismissed.append(cid),
+        on_quit=lambda: quit_calls.append(True),
     )
     try:
         _pump_messages()
@@ -325,6 +327,24 @@ def test_popup_uses_noactivate_and_does_not_steal_focus() -> None:
         _pump_messages()
 
         assert confirmed == [(2, "balanced")]
+        assert popup.is_visible is False
+        assert int(_user32.GetForegroundWindow() or 0) == fg_before
+
+        # Clicking top-right "×" only dismisses the popup (keeps original & keeps app running).
+        popup.show_or_replace(3, evaluate_image_rules(2560, 1440))
+        _pump_messages()
+        close_btn = popup.get_hitbox("close_popup")
+        assert close_btn is not None
+        assert popup.get_hitbox("quit") is None
+        x_cx = (close_btn.rect[0] + close_btn.rect[2]) // 2
+        x_cy = (close_btn.rect[1] + close_btn.rect[3]) // 2
+        x_lparam = (x_cy << 16) | (x_cx & 0xFFFF)
+        _user32.SendMessageW(popup.hwnd, _WM_LBUTTONDOWN, 1, x_lparam)
+        _user32.SendMessageW(popup.hwnd, _WM_LBUTTONUP, 0, x_lparam)
+        _pump_messages()
+
+        assert dismissed == [3]
+        assert quit_calls == []
         assert popup.is_visible is False
         assert int(_user32.GetForegroundWindow() or 0) == fg_before
     finally:

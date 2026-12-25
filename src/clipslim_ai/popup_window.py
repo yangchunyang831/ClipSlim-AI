@@ -88,7 +88,7 @@ def compute_layout(has_notice: bool) -> tuple[int, int, list[HitBox]]:
     height = _CARD_HEIGHT_NOTICE if has_notice else _CARD_HEIGHT_BASE
     pad = 14
     hitboxes: list[HitBox] = [
-        HitBox(action="quit", rect=(width - pad - 44, pad - 2, width - pad, pad + 22)),
+        HitBox(action="close_popup", rect=(width - pad - 28, pad - 2, width - pad, pad + 22)),
     ]
 
     preset_y = 92 if has_notice else 70
@@ -494,8 +494,11 @@ if sys.platform == "win32":
             return None
 
         def _handle_action(self, hb: HitBox) -> None:
-            if hb.action == "quit":
-                self._on_quit()
+            if hb.action in ("close_popup", "keep_original"):
+                cid = self._active_capture_id
+                self.hide()
+                if cid is not None:
+                    self._on_keep_original(cid)
             elif hb.action == "preset" and hb.preset is not None:
                 self._selected_preset = hb.preset
                 if self._active_size is not None and self._active_capture_id is not None:
@@ -512,11 +515,6 @@ if sys.platform == "win32":
                     self._on_confirm_ai(cid, preset)
                 else:
                     self.hide()
-            elif hb.action == "keep_original":
-                cid = self._active_capture_id
-                self.hide()
-                if cid is not None:
-                    self._on_keep_original(cid)
 
         def _draw_rounded(self, hdc: int, bounds: tuple[int, int, int, int], brush: int, radius: int = 8) -> None:
             old_brush = _gdi32.SelectObject(hdc, brush)
@@ -561,15 +559,15 @@ if sys.platform == "win32":
                     _DT_LEFT | _DT_VCENTER | _DT_SINGLELINE,
                 )
 
-                quit_hb = self.get_hitbox("quit")
-                if quit_hb is not None:
-                    if self._hover_key == ("quit", None):
-                        self._draw_rounded(hdc, quit_hb.rect, self._br_quit_hover, 6)
+                close_hb = self.get_hitbox("close_popup")
+                if close_hb is not None:
+                    if self._hover_key == ("close_popup", None):
+                        self._draw_rounded(hdc, close_hb.rect, self._br_quit_hover, 6)
                     self._draw_text(
                         hdc,
-                        "退出",
-                        quit_hb.rect,
-                        self._font_small,
+                        "×",
+                        close_hb.rect,
+                        self._font_title,
                         _rgb(154, 165, 177),
                         _DT_CENTER | _DT_VCENTER | _DT_SINGLELINE,
                     )
